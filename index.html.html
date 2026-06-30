@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="ur">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Easyload Daily Ledger & Printer</title>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Icons" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400;700&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: #f3f4f6;
+        }
+        .app-container {
+            max-width: 480px;
+            margin: 0 auto;
+            min-height: 100vh;
+            background-color: #ffffff;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+        .thermal-receipt {
+            font-family: 'Courier New', Courier, monospace;
+            background: #ffffff;
+            color: #000000;
+            border: 1px solid #e5e7eb;
+        }
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            #print-area-target, #print-area-target * {
+                visibility: visible;
+            }
+            #print-area-target {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-100 flex justify-center items-center min-h-screen">
+
+<div class="app-container flex flex-col relative overflow-hidden w-full pb-10">
+    
+    <div class="bg-indigo-600 text-white p-4 shadow-md sticky top-0 z-30">
+        <div class="flex justify-between items-center">
+            <div>
+                <h1 class="text-base font-bold tracking-wide">Khan Communication Daily Hisab</h1>
+                <p id="current-date-el" class="text-xs text-indigo-200 font-medium">📆 Loading Date...</p>
+            </div>
+            <div class="flex space-x-2">
+                <button onclick="resetToSampleData()" class="text-indigo-100 hover:text-white transition bg-indigo-700 p-2 rounded-lg" title="Reset to Handwritten Slip Values">
+                    <span class="material-icons text-sm">restart_alt</span> Reset
+                </button>
+            </div>
+        </div>
+    </div>
+    <div class="px-4 pt-4">
+        <label class="text-[10px] font-bold text-gray-500 uppercase">Select Date to Load or Save:</label>
+        <div class="flex space-x-2 mt-1">
+            <input type="date" id="date-selector" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs" onchange="loadHisabByDate()">
+            <button onclick="saveCurrentHisab()" class="bg-indigo-600 text-white px-4 py-2 rounded-lg text-xs font-bold active:scale-95 shadow-md">Save</button>
+        </div>
+    </div>
+    <div class="p-4 flex-1 overflow-y-auto space-y-5">
+        <div class="space-y-4">
+            <h2 class="text-xs font-bold text-gray-500 uppercase tracking-wider px-1">📱 Networks input Columns</h2>
+            
+            <div class="overflow-hidden border border-gray-200 rounded-xl shadow-sm">
+                <table class="min-w-full divide-y divide-gray-200 text-sm">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-3 py-3 text-left text-xs font-bold text-gray-500 uppercase">Network</th>
+                            <th class="px-2 py-3 text-center text-xs font-bold text-gray-500 uppercase">Opening</th>
+                            <th class="px-2 py-3 text-center text-xs font-bold text-gray-500 uppercase">Purchase</th>
+                            <th class="px-2 py-3 text-center text-xs font-bold text-gray-500 uppercase">Closing</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-200 bg-white" id="network-rows">
+                        <tr>
+                            <td class="px-3 py-3 font-bold text-red-600">Jazz</td>
+                            <td class="px-1"><input type="number" id="jazz-open" oninput="calculateAll()" class="w-16 bg-gray-50 text-center font-bold text-gray-700 py-1 rounded border border-gray-300"></td>
+                            <td class="px-1"><input type="number" id="jazz-purch" oninput="calculateAll()" class="w-16 bg-gray-50 text-center font-bold text-gray-700 py-1 rounded border border-gray-300"></td>
+                            <td class="px-1"><input type="number" id="jazz-close" oninput="calculateAll()" class="w-16 bg-gray-50 text-center font-bold text-gray-700 py-1 rounded border border-gray-300"></td>
+                        </tr>
+                        <tr>
+                            <td class="px-3 py-3 font-bold text-orange-600">Ufone</td>
+                            <td class="px-1"><input type="number" id="ufone-open" oninput="calculateAll()" class="w-16 bg-gray-50 text-center font-bold text-gray-700 py-1 rounded border border-gray-300"></td>
+                            <td class="px-1"><input type="number" id="ufone-purch" oninput="calculateAll()" class="w-16 bg-gray-50 text-center font-bold text-gray-700 py-1 rounded border border-gray-300"></td>
+                            <td class="px-1"><input type="number" id="ufone-close" oninput="calculateAll()" class="w-16 bg-gray-50 text-center font-bold text-gray-700 py-1 rounded border border-gray-300"></td>
+                        </tr>
+                        <tr>
+                            <td class="px-3 py-3 font-bold text-emerald-600">Zong</td>
+                            <td class="px-1"><input type="number" id="zong-open" oninput="calculateAll()" class="w-16 bg-gray-50 text-center font-bold text-gray-700 py-1 rounded border border-gray-300"></td>
+                            <td class="px-1"><input type="number" id="zong-purch" oninput="calculateAll()" class="w-16 bg-gray-50 text-center font-bold text-gray-700 py-1 rounded border border-gray-300"></td>
+                            <td class="px-1"><input type="number" id="zong-close" oninput="calculateAll()" class="w-16 bg-gray-50 text-center font-bold text-gray-700 py-1 rounded border border-gray-300"></td>
+                        </tr>
+                        <tr>
+                            <td class="px-3 py-3 font-bold text-blue-600">Telenor</td>
+                            <td class="px-1"><input type="number" id="telenor-open" oninput="calculateAll()" class="w-16 bg-gray-50 text-center font-bold text-gray-700 py-1 rounded border border-gray-300"></td>
+                            <td class="px-1"><input type="number" id="telenor-purch" oninput="calculateAll()" class="w-16 bg-gray-50 text-center font-bold text-gray-700 py-1 rounded border border-gray-300"></td>
+                            <td class="px-1"><input type="number" id="telenor-close" oninput="calculateAll()" class="w-16 bg-gray-50 text-center font-bold text-gray-700 py-1 rounded border border-gray-300"></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="bg-gray-900 text-white rounded-2xl p-5 shadow-lg space-y-4">
+            <div class="flex items-center space-x-2 text-indigo-400">
+                <span class="material-icons">query_stats</span>
+                <h3 class="font-bold tracking-wider text-xs uppercase"> Live Total (Calculations)</h3>
+            </div>
+            
+            <div class="space-y-2 text-xs">
+                <div class="flex justify-between items-center text-gray-400">
+                    <span>(Total Opening)</span>
+                    <span id="grand-load" class="font-bold text-gray-100">0</span>
+                </div>
+                <div class="flex justify-between items-center text-gray-400">
+                    <span>(Total Closing)</span>
+                    <span id="grand-closing" class="font-bold text-gray-100">0</span>
+                </div>
+                <hr class="border-gray-800">
+                <div class="flex justify-between items-center text-gray-300">
+                    <span>Total Sell</span>
+                    <span id="grand-sell" class="text-base font-bold text-indigo-400">0</span>
+                </div>
+                <div class="flex justify-between items-center text-red-400">
+                    <span>1% Commission</span>
+                    <span id="grand-comm" class="font-bold">0</span>
+                </div>
+                <hr class="border-gray-700 border-2 rounded">
+                <div class="flex justify-between items-center pt-1 text-emerald-400">
+                    <span class="text-sm font-bold"> Net Hisab</span>
+                    <span id="grand-net" class="text-xl font-bold tracking-wide">0</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3 pt-2">
+            <button onclick="openPrintModal()" class="flex items-center justify-center space-x-2 bg-indigo-600 hover:bg-indigo-700 text-white py-3 px-4 rounded-xl font-bold shadow-md transition active:scale-95">
+                <span class="material-icons text-sm">receipt_long</span>
+                <span class="text-xs">Hisab Print Karen</span>
+            </button>
+            <button onclick="carryForwardToNextDay()" class="flex items-center justify-center space-x-2 bg-emerald-600 hover:bg-emerald-700 text-white py-3 px-4 rounded-xl font-bold shadow-md transition active:scale-95">
+                <span class="material-icons text-sm">next_plan</span>
+                <span class="text-xs">Agla Din Start</span>
+            </button>
+        </div>
+    </div>
+
+    <div id="print-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl w-full max-w-sm overflow-hidden shadow-2xl my-auto">
+            <div class="bg-gray-100 p-4 border-b border-gray-200 flex justify-between items-center">
+                <span class="font-bold text-gray-800 text-xs">🖨️ Hisab Preview</span>
+                <button onclick="closePrintModal()" class="text-gray-400 hover:text-gray-600">
+                    <span class="material-icons">close</span>
+                </button>
+            </div>
+            
+            <div class="p-4 bg-gray-50" id="print-area-wrapper">
+                <div id="print-area-target" class="thermal-receipt p-6 bg-white shadow-sm space-y-4 rounded-md mx-auto text-black" style="width: 290px;">
+                    <div class="text-center space-y-1">
+                        <h4 class="font-extrabold text-sm tracking-wider uppercase">Khan Communication Hisab</h4>
+                        <p id="receipt-date" class="text-[9px] text-gray-600 font-bold"></p>
+                        <p class="text-[9px] border-b border-dashed border-gray-400 pb-1">--------------------------------</p>
+                    </div>
+                    
+                    <table class="w-full text-[10px] text-left">
+                        <thead>
+                            <tr class="border-b border-gray-400">
+                                <th class="py-1 font-bold">Network</th>
+                                <th class="py-1 text-center font-bold">Opening+Purchase</th>
+                                <th class="py-1 text-center font-bold">Closing</th>
+                                <th class="py-1 text-right font-bold">Sale</th>
+                            </tr>
+                        </thead>
+                        <tbody id="receipt-table-body">
+                        </tbody>
+                    </table>
+
+                    <div class="border-t border-dashed border-gray-400 pt-2 space-y-1 text-[11px]">
+                        <div class="flex justify-between">
+                            <span class="text-gray-700">Total Load:</span>
+                            <span id="rec-tot-load" class="font-bold"></span>
+                        </div>
+                        <div class="flex justify-between text-gray-700">
+                            <span>Total Closing:</span>
+                            <span id="rec-tot-close" class="font-bold"></span>
+                        </div>
+                        <div class="border-t border-gray-300 my-1"></div>
+                        <div class="flex justify-between font-bold text-xs">
+                            <span>TOTAL SELL:</span>
+                            <span id="rec-tot-sell"></span>
+                        </div>
+                        <div class="flex justify-between text-red-600">
+                            <span>1% Commission:</span>
+                            <span id="rec-tot-comm" class="font-bold"></span>
+                        </div>
+                        <div class="border-t-2 border-double border-black pt-2 flex justify-between text-black font-extrabold text-sm">
+                            <span>NET HISAB:</span>
+                            <span id="rec-grand-net"></span>
+                        </div>
+                    </div>
+                    
+                    <div class="text-center pt-4">
+                        <p class="text-[8px] italic text-gray-500">Shukriya! Hisab Save Ho Gaya.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-gray-100 p-3 flex space-x-2 border-t border-gray-200">
+                <button onclick="SaveSlipToGallery()" class="flex-1 bg-gray-800 hover:bg-gray-950 text-white font-bold py-2 rounded-lg text-xs transition active:scale-95 flex items-center justify-center space-x-1">
+                    <span class="material-icons text-xs">save_alt</span>
+                    <span>Save to Gallery</span>
+                </button>
+                <button onclick="triggerThermalPrint()" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 rounded-lg text-xs transition active:scale-95 flex items-center justify-center space-x-1">
+                    <span class="material-icons text-xs">print</span>
+                    <span>Print Slip</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast-el" class="fixed bottom-6 left-1/2 transform -translate-x-1/2 bg-gray-950/95 text-white py-3 px-5 rounded-full text-xs font-semibold shadow-2xl border border-gray-800 flex items-center space-x-2 hidden z-50">
+        <span class="material-icons text-emerald-400 text-sm">check_circle</span>
+        <span id="toast-msg">Action Successful!</span>
+    </div>
+
+</div>
+
+<script>
+    const defaultData = {
+        jazz: { open: 3000, purch: 0, close: 2000 },
+        ufone: { open: 5000, purch: 6000, close: 3000 },
+        zong: { open: 6000, purch: 0, close: 2000 },
+        telenor: { open: 2000, purch: 0, close: 1000 }
+    };
+
+    function setSystemDate() {
+        const d = new Date();
+        const formattedDate = d.toLocaleDateString('en-US', { day: '2-digit', month: 'long', year: 'numeric' });
+        document.getElementById('current-date-el').innerText = "📆 Today: " + formattedDate;
+        document.getElementById('receipt-date').innerText = "Date: " + formattedDate + " " + d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function resetToSampleData() {
+        Object.keys(defaultData).forEach(net => {
+            document.getElementById(`${net}-open`).value = defaultData[net].open;
+            document.getElementById(`${net}-purch`).value = defaultData[net].purch;
+            document.getElementById(`${net}-close`).value = defaultData[net].close;
+        });
+        calculateAll();
+        triggerToast("Paper Slip values reload ho gayen!");
+    }
+
+    function calculateAll() {
+        const networks = ['jazz', 'ufone', 'zong', 'telenor'];
+        let grandLoadTotal = 0;
+        let grandClosingTotal = 0;
+        let grandSellTotal = 0;
+        let grandCommTotal = 0;
+        let grandNetTotal = 0;
+
+        networks.forEach(net => {
+            const open = parseFloat(document.getElementById(`${net}-open`).value) || 0;
+            const purch = parseFloat(document.getElementById(`${net}-purch`).value) || 0;
+            const close = parseFloat(document.getElementById(`${net}-close`).value) || 0;
+
+            const totalLoad = open + purch;
+            const sell = Math.max(0, totalLoad - close);
+            const comm = sell * 0.01;
+            const netHisab = sell - comm;
+
+            grandLoadTotal += totalLoad;
+            grandClosingTotal += close;
+            grandSellTotal += sell;
+            grandCommTotal += comm;
+            grandNetTotal += netHisab;
+        });
+
+        document.getElementById('grand-load').innerText = grandLoadTotal.toLocaleString();
+        document.getElementById('grand-closing').innerText = grandClosingTotal.toLocaleString();
+        document.getElementById('grand-sell').innerText = grandSellTotal.toLocaleString();
+        document.getElementById('grand-comm').innerText = grandCommTotal.toLocaleString();
+        document.getElementById('grand-net').innerText = grandNetTotal.toLocaleString();
+    }
+
+    function openPrintModal() {
+        calculateAll();
+        const receiptBody = document.getElementById('receipt-table-body');
+        receiptBody.innerHTML = '';
+        const networks = ['jazz', 'ufone', 'zong', 'telenor'];
+        networks.forEach(net => {
+            const open = parseFloat(document.getElementById(`${net}-open`).value) || 0;
+            const purch = parseFloat(document.getElementById(`${net}-purch`).value) || 0;
+            const close = parseFloat(document.getElementById(`${net}-close`).value) || 0;
+            const sell = (open + purch) - close;
+            const tr = document.createElement('tr');
+            tr.className = 'border-b border-gray-100';
+            tr.innerHTML = `<td class="py-1 uppercase font-bold text-gray-800">${net}</td><td class="py-1 text-center">${(open + purch)}</td><td class="py-1 text-center">${close}</td><td class="py-1 text-right font-bold">${sell}</td>`;
+            receiptBody.appendChild(tr);
+        });
+        document.getElementById('rec-tot-load').innerText = document.getElementById('grand-load').innerText;
+        document.getElementById('rec-tot-close').innerText = document.getElementById('grand-closing').innerText;
+        document.getElementById('rec-tot-sell').innerText = document.getElementById('grand-sell').innerText;
+        document.getElementById('rec-tot-comm').innerText = document.getElementById('grand-comm').innerText;
+        document.getElementById('rec-grand-net').innerText = document.getElementById('grand-net').innerText;
+        document.getElementById('print-modal').classList.remove('hidden');
+    }
+
+    function closePrintModal() {
+        document.getElementById('print-modal').classList.add('hidden');
+    }
+
+    function SaveSlipToGallery() {
+        const target = document.getElementById('print-area-target');
+        html2canvas(target, { scale: 2, backgroundColor: "#ffffff" }).then(canvas => {
+            const imageURL = canvas.toDataURL("image/png");
+            const tempLink = document.createElement('a');
+            tempLink.href = imageURL;
+            tempLink.download = `Easyload_Hisab_${new Date().toISOString().slice(0,10)}.png`;
+            document.body.appendChild(tempLink);
+            tempLink.click();
+            document.body.removeChild(tempLink);
+            triggerToast("Parchi image mobile gallery me save ho gayi!");
+        });
+    }
+
+    function triggerThermalPrint() {
+        window.print();
+        triggerToast("Bluetooth/Thermal Printer par parchi send ho rahi hai...");
+    }
+     // Data save karne ke liye
+function saveCurrentHisab() {
+    const date = document.getElementById('date-selector').value || new Date().toISOString().slice(0, 10);
+    const data = {
+        jazz: { open: document.getElementById('jazz-open').value, purch: document.getElementById('jazz-purch').value, close: document.getElementById('jazz-close').value },
+        ufone: { open: document.getElementById('ufone-open').value, purch: document.getElementById('ufone-purch').value, close: document.getElementById('ufone-close').value },
+        zong: { open: document.getElementById('zong-open').value, purch: document.getElementById('zong-purch').value, close: document.getElementById('zong-close').value },
+        telenor: { open: document.getElementById('telenor-open').value, purch: document.getElementById('telenor-purch').value, close: document.getElementById('telenor-close').value }
+    };
+    localStorage.setItem('ledger_' + date, JSON.stringify(data));
+    triggerToast("Is date ka hisab save ho gaya!");
+}
+
+// Date select karne par data load karne ke liye
+function loadHisabByDate() {
+    const date = document.getElementById('date-selector').value;
+    const savedData = localStorage.getItem('ledger_' + date);
+    
+    if (savedData) {
+        const data = JSON.parse(savedData);
+        Object.keys(data).forEach(net => {
+            document.getElementById(`${net}-open`).value = data[net].open;
+            document.getElementById(`${net}-purch`).value = data[net].purch;
+            document.getElementById(`${net}-close`).value = data[net].close;
+        });
+        calculateAll();
+        triggerToast("Date " + date + " ka record load ho gaya.");
+    } else {
+        triggerToast("Is date ka koi record nahi mila.");
+    }
+}
+    
+    function carryForwardToNextDay() {
+        const networks = ['jazz', 'ufone', 'zong', 'telenor'];
+        networks.forEach(net => {
+            const currentClose = parseFloat(document.getElementById(`${net}-close`).value) || 0;
+            document.getElementById(`${net}-open`).value = currentClose;
+            document.getElementById(`${net}-purch`).value = 0;
+            document.getElementById(`${net}-close`).value = 0;
+        });
+        calculateAll();
+        triggerToast("Aglay din ka backup done! Aaj ka Closing kal ka Opening ban gaya.");
+    }
+
+    function triggerToast(message) {
+        const toast = document.getElementById('toast-el');
+        document.getElementById('toast-msg').innerText = message;
+        toast.classList.remove('hidden');
+        setTimeout(() => { toast.classList.add('hidden'); }, 3500);
+    }
+
+    window.onload = function() {
+        setSystemDate();
+        resetToSampleData();
+    };
+</script>
+
+</body>
+</html>
